@@ -97,6 +97,14 @@ table.st caption{text-align:left;color:var(--mute);font-size:13px;padding-bottom
 table.st th{font-weight:600;text-align:left;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line);padding:4px 6px}
 table.st td{padding:7px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 table.st .r{text-align:right}
+.callrow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+button.chip{padding:5px 12px;border-radius:99px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.timer .hint{text-align:center;margin-top:8px}
+.lunch{margin-top:6px}
+.lunchtimes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px;max-width:320px}
+.lunchtimes.off{opacity:.5}
+#planres .lnote{margin-top:2px;color:var(--mute);font-size:13px}
 .x{font-size:12px;color:var(--mute);flex:none}
 @media (max-width:480px){.x{display:none}}
 .pulse{animation:pulse 1s ease-in-out infinite}
@@ -122,6 +130,16 @@ table.st .r{text-align:right}
       <button id="skip" data-i="skip" disabled>Hned další</button>
       <button id="test" data-i="test">Zkušební pípnutí</button>
     </div>
+    <div class="callrow">
+      <span data-i="call_lbl">Hovor / porada:</span>
+      <button type="button" class="chip" data-min="15">15 min</button>
+      <button type="button" class="chip" data-min="30">30 min</button>
+      <button type="button" class="chip" data-min="45">45 min</button>
+      <button type="button" class="chip" data-min="60">60 min</button>
+      <button type="button" class="chip" data-min="90">90 min</button>
+      <button type="button" id="endpause" class="small danger" style="display:none" data-i="end_pause">Konec pauzy</button>
+    </div>
+    <p class="hint" data-i="call_hint">Nemůžete vstát? Kliknutím pozastavíte připomínky na zvolenou dobu. Pokud by se mezitím měla ozvat připomínka, ozve se jednou hned po skončení pauzy.</p>
   </div>
 
   <div class="card">
@@ -142,6 +160,14 @@ table.st .r{text-align:right}
     </div>
     <label class="chk"><input type="checkbox" id="repeat"> <span data-i="repeat">Opakovat pípání každých 20 s, dokud nepotvrdím</span></label>
     <label class="chk" id="notifrow"><input type="checkbox" id="notif"> <span data-i="notif">Zobrazit i systémovou notifikaci</span></label>
+    <div class="lunch">
+      <label class="chk"><input type="checkbox" id="lunchon"> <span data-i="lunch_on">Přestávka na oběd (v tu dobu žádné připomínky)</span></label>
+      <div class="lunchtimes" id="lunchtimes">
+        <label class="f"><span data-i="lunch_from">Od</span><input type="time" id="lunchfrom"></label>
+        <label class="f"><span data-i="lunch_to">Do</span><input type="time" id="lunchto"></label>
+      </div>
+      <p class="hint" data-i="lunch_hint">Během obědové přestávky se nic nepřipomíná. Po jejím skončení začíná odpočet znovu od plného intervalu, takže nic nepropadne ani se nehromadí.</p>
+    </div>
   </div>
 
   <div class="card">
@@ -203,7 +229,7 @@ table.st .r{text-align:right}
 <script>
 (function(){
   var KEY='pipac-v1';
-  var DEF={interval:30,mode:'random',vol:0.6,repeat:false,notif:false,more:false,workH:8,
+  var DEF={interval:30,mode:'random',vol:0.6,repeat:false,notif:false,more:false,workH:8,lunch:{on:true,from:'12:00',to:'13:00'},
     acts:[{t:'Udělej 10 dřepů',on:true,n:3},{t:'Pověs se na hrazdu',on:true,n:2},{t:'Protáhni si lítka',on:true,n:1}],
     done:{d:'',c:{}},hist:{}};
 
@@ -238,7 +264,15 @@ table.st .r{text-align:right}
       plan_bad:"Nevejde se do {0}, chybí {1}. Aby to vyšlo, interval max. {2} min, nebo sniž počty.",
       no_list:"Zatím žádné aktivity. Přidej první níž.",aria_on:"Zapnout aktivitu",aria_text:"Text aktivity",
       del:"Smazat",del_aria:"Smazat aktivitu",badge_t:"Dnes hotovo / denní cíl",xday:"×/den",
-      day_today:"dnes",tip_today:" (dnes)",no_data:"bez dat",tip_val:"{0} z {1} ({2} %)",of:"{0} z {1}"
+      day_today:"dnes",tip_today:" (dnes)",no_data:"bez dat",tip_val:"{0} z {1} ({2} %)",of:"{0} z {1}",
+      lunch_on:"Přestávka na oběd (v tu dobu žádné připomínky)",lunch_from:"Od",lunch_to:"Do",
+      lunch_hint:"Během obědové přestávky se nic nepřipomíná. Po jejím skončení začíná odpočet znovu od plného intervalu, takže nic nepropadne ani se nehromadí.",
+      call_lbl:"Hovor / porada:",
+      call_hint:"Nemůžete vstát? Kliknutím pozastavíte připomínky na zvolenou dobu. Pokud by se mezitím měla ozvat připomínka, ozve se jednou hned po skončení pauzy.",
+      end_pause:"Konec pauzy",
+      pause_lunch:"Přestávka na oběd do {0}, žádné připomínky. Zbývá:",
+      pause_call:"Pozastaveno (hovor, porada) do {0}. Zbývá:",
+      plan_lunch:"Oběd ({0}) je z času v kanceláři odečtený."
     },
     en:{
       title:"Beeper – activity reminder",h1:"Beeper",
@@ -265,7 +299,15 @@ table.st .r{text-align:right}
       plan_bad:"Does not fit within {0}, {1} short. To make it fit, use an interval of at most {2} min or lower the counts.",
       no_list:"No activities yet. Add the first one below.",aria_on:"Enable activity",aria_text:"Activity text",
       del:"Delete",del_aria:"Delete activity",badge_t:"Done today / daily goal",xday:"×/day",
-      day_today:"today",tip_today:" (today)",no_data:"no data",tip_val:"{0} of {1} ({2} %)",of:"{0} of {1}"
+      day_today:"today",tip_today:" (today)",no_data:"no data",tip_val:"{0} of {1} ({2} %)",of:"{0} of {1}",
+      lunch_on:"Lunch break (no reminders during this time)",lunch_from:"From",lunch_to:"To",
+      lunch_hint:"Nothing is reminded during the lunch break. When it ends, the countdown starts again with a full interval, so nothing is missed or piles up.",
+      call_lbl:"Call / meeting:",
+      call_hint:"Can't get up? Click to pause reminders for that long. If a reminder was due in the meantime, you get one right when the pause ends.",
+      end_pause:"End pause",
+      pause_lunch:"Lunch break until {0}, no reminders. Left:",
+      pause_call:"Paused (call, meeting) until {0}. Left:",
+      plan_lunch:"Lunch ({0}) is subtracted from your office time."
     }
   };
   function detectLang(){var l=((navigator&&navigator.language)||'cs').toLowerCase();return (l.indexOf('cs')===0||l.indexOf('sk')===0)?'cs':'en';}
@@ -297,6 +339,7 @@ table.st .r{text-align:right}
     s.acts.forEach(function(a){if(!a.id)a.id=uid();if(!(a.n>=1))a.n=1;a.n=Math.floor(a.n);});
     if(!s.done||typeof s.done!=='object'||!s.done.c)s.done={d:'',c:{}};
     if(!s.hist||typeof s.hist!=='object'||Array.isArray(s.hist))s.hist={};
+    if(!s.lunch||typeof s.lunch!=='object')s.lunch={on:true,from:'12:00',to:'13:00'};
     return s;
   }
   // „Den“ pro počítání začíná v 8:00 místního času (do 7:59 ještě patří k předchozímu dni).
@@ -321,7 +364,7 @@ table.st .r{text-align:right}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 
   var $=function(id){return document.getElementById(id)};
-  var running=false,nextAt=0,startedAt=0,lastId=null,curId=null,alerting=false,repeatTimer=null,flashTimer=null,ctx=null;
+  var running=false,nextAt=0,startedAt=0,lastId=null,curId=null,alerting=false,repeatTimer=null,flashTimer=null,ctx=null,pauseUntil=0,pauseStart=0;
 
   // ---------- zvuk ----------
   function audio(){
@@ -413,11 +456,12 @@ table.st .r{text-align:right}
     var res=$('planres');if(!res)return;
     var act=active(),N=0;
     act.forEach(function(a){N+=a.n;});
-    var iv=intervalMs()/60000,need=N*iv,work=parseFloat(S.workH);
+    var iv=intervalMs()/60000,need=N*iv,work=parseFloat(S.workH),ll=lunchLen();
     res.className='';
     if(!N){res.textContent=L('plan_none');return;}
     var main=L('plan_main',N,fmtHM(iv),fmtHM(need));
     if(!(work>0)){res.textContent=main;return;}
+    work=Math.max(0,work-ll/60);
     var line;
     if(need<=work*60){
       line=L('plan_ok',fmtHM(work*60),fmtHM(work*60-need));
@@ -431,6 +475,7 @@ table.st .r{text-align:right}
     var a=document.createElement('div');a.textContent=main;
     var b=document.createElement('div');b.className='verdict';b.textContent=line;
     res.appendChild(a);res.appendChild(b);
+    if(ll){var c=document.createElement('div');c.className='lnote';c.textContent=L('plan_lunch',fmtHM(ll));res.appendChild(c);}
   }
 
   // ---------- statistika ----------
@@ -499,15 +544,61 @@ table.st .r{text-align:right}
     var p=function(n){return n<10?'0'+n:''+n};
     return (h?h+':'+p(m):p(m))+':'+p(r);
   }
+  // ---------- přestávky (oběd, hovor / porada) ----------
+  function hm(str){
+    var m=/^(\d{1,2}):(\d{2})$/.exec(str||'');if(!m)return null;
+    var hh=+m[1],mi=+m[2];if(hh>23||mi>59)return null;return hh*60+mi;
+  }
+  function lunchLen(){
+    if(!S.lunch||!S.lunch.on)return 0;
+    var a=hm(S.lunch.from),b=hm(S.lunch.to);
+    return (a!==null&&b!==null&&b>a)?b-a:0;
+  }
+  function lunchState(now){
+    var len=lunchLen();if(!len)return null;
+    var a=hm(S.lunch.from),b=hm(S.lunch.to),d=new Date(now);
+    var cur=d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
+    if(cur>=a&&cur<b){
+      var end=new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(b/60),b%60,0,0).getTime();
+      return {until:end,start:end-len*60000};
+    }
+    return null;
+  }
+  function clock(ms){var d=new Date(ms);return d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes();}
+  function updatePauseUi(){
+    var on=running&&pauseUntil>Date.now();
+    $('endpause').style.display=on?'':'none';
+    qa('.chip').forEach(function(b){b.disabled=!running;});
+  }
+  function renderBlocked(kind,until,start,now){
+    var left=until-now,total=Math.max(1,until-start);
+    $('count').textContent=fmt(left);
+    $('barfill').style.width=Math.max(0,Math.min(100,(1-left/total)*100))+'%';
+    $('status').textContent=kind==='lunch'?L('pause_lunch',clock(until)):L('pause_call',clock(until));
+    if(!alerting)document.title=(kind==='lunch'?'🍽 ':'⏸ ')+fmt(left)+' – '+L('h1');
+    updatePauseUi();
+  }
   function tick(){
     if(!running)return;
     ensureDay();
-    var now=Date.now(),left=nextAt-now;
+    var now=Date.now(),iv=intervalMs();
+    // Oběd: nic se nepřipomíná a po jeho konci běží znovu celý interval.
+    var ls=lunchState(now);
+    if(ls){
+      startedAt=ls.until;nextAt=ls.until+iv;
+      renderBlocked('lunch',ls.until,ls.start,now);
+      return;
+    }
+    // Hovor / porada: připomínka čeká. Pokud se během pauzy měla ozvat, ozve se jednou po jejím konci.
+    if(pauseUntil>now){
+      renderBlocked('call',pauseUntil,pauseStart,now);
+      return;
+    }
+    if(pauseUntil){pauseUntil=0;updatePauseUi();}
+    var left=nextAt-now;
     if(left<=0&&!alerting){
       fire();
-      var iv=intervalMs();
-      nextAt+=iv;
-      if(nextAt<now)nextAt=now+iv;
+      nextAt=(now-nextAt>2000)?now+iv:nextAt+iv;
       startedAt=nextAt-iv;
       left=nextAt-now;
     }else if(left<=0){left=0;}
@@ -558,16 +649,19 @@ table.st .r{text-align:right}
     var b=$('toggle');
     if(on){
       audio();
+      pauseUntil=0;
       startedAt=Date.now();nextAt=startedAt+intervalMs();
       startTicker();
       b.textContent=L('stop');b.classList.add('on');
       $('skip').disabled=false;
+      updatePauseUi();
       $('status').textContent=L('running');
       tick();
     }else{
-      stopTicker();dismiss();
+      stopTicker();pauseUntil=0;dismiss();
       b.textContent=L('start');b.classList.remove('on');
       $('skip').disabled=true;
+      updatePauseUi();
       $('status').textContent=L('off');
       render(0);
     }
@@ -625,7 +719,23 @@ table.st .r{text-align:right}
 
   // ---------- události ----------
   $('toggle').onclick=function(){setRunning(!running);};
-  $('skip').onclick=function(){if(running){nextAt=Date.now();tick();}};
+  $('skip').onclick=function(){if(running){pauseUntil=0;nextAt=Date.now();tick();}};
+  qa('.chip').forEach(function(b){
+    b.onclick=function(){
+      if(!running)return;
+      var m=parseInt(b.getAttribute('data-min'),10)||15;
+      pauseStart=Date.now();pauseUntil=pauseStart+m*60000;tick();
+    };
+  });
+  $('endpause').onclick=function(){pauseUntil=0;tick();};
+  function syncLunchUi(){
+    var on=!!S.lunch.on;
+    $('lunchtimes').classList.toggle('off',!on);
+    $('lunchfrom').disabled=!on;$('lunchto').disabled=!on;
+  }
+  $('lunchon').onchange=function(){S.lunch.on=$('lunchon').checked;save();syncLunchUi();updatePlan();if(running)tick();};
+  $('lunchfrom').onchange=function(){if(hm($('lunchfrom').value)!==null){S.lunch.from=$('lunchfrom').value;save();updatePlan();if(running)tick();}};
+  $('lunchto').onchange=function(){if(hm($('lunchto').value)!==null){S.lunch.to=$('lunchto').value;save();updatePlan();if(running)tick();}};
   $('test').onclick=function(){beep();};
   $('done').onclick=function(){confirmDone();dismiss();};
   $('strst').onclick=function(){$('strst').style.display='none';$('stconf').style.display='inline';$('stno').focus();};
@@ -679,6 +789,9 @@ table.st .r{text-align:right}
   $('notif').checked=!!S.notif;
   $('more').checked=!!S.more;
   $('workh').value=S.workH;
+  $('lunchon').checked=!!S.lunch.on;
+  $('lunchfrom').value=S.lunch.from;$('lunchto').value=S.lunch.to;
+  syncLunchUi();updatePauseUi();
   ready=true;
   ensureDay();
   renderList();

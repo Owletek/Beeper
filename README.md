@@ -4,7 +4,7 @@ A free, single-file web app that beeps at the interval you choose and tells you 
 
 Open the page, press **Start**, and leave the tab open in the background.
 
-**Live app:** https://owletek.github.io/beeper/
+**Live app:** https://owletek.github.io/Beeper/
 
 > No sign-up, no server, no tracking. Everything is stored in your own browser.
 
@@ -19,6 +19,8 @@ Open the page, press **Start**, and leave the tab open in the background.
 | **Smart picking** | Every enabled activity is offered at least once before any repeats. The remaining counts are then filled in at random (or in list order, your choice). |
 | **Audible reminder** | A three-tone beep, a full-screen card with the task, a flashing tab title and an optional system notification. Optionally repeat the beep every 20 s until you confirm. |
 | **Confirm or snooze** | An activity counts only after you click **Done**. **In 5 minutes** snoozes it without counting. |
+| **Lunch break** | Set a lunch window (default 12:00–13:00). No reminders are given during it, and afterwards the countdown starts again with a full interval, so nothing is missed or piles up. |
+| **Calls and meetings** | Can't get up right now? One click pauses reminders for 15, 30, 45, 60 or 90 minutes. If a reminder was due in the meantime, you get exactly one as soon as the pause ends. |
 | **Daily reset at 8:00** | The day starts at 8:00 local time, so late-night work still counts toward the previous day. |
 | **Reality check** | Enter how many hours you spend in the office and the app tells you whether your plan actually fits. |
 | **Statistics** | 14-day completion chart, 7-day average, streak of 100 % days and a per-activity breakdown. |
@@ -49,9 +51,15 @@ When the timer runs out you hear a beep and see the next activity. Do it, then c
 
 Choose **In sequence** in the settings if you prefer the list order to randomness.
 
+### Lunch break and calls
+
+- **Lunch:** within the lunch window nothing is reminded and the countdown shows the time left in the break. When it ends, a fresh full interval starts, so you do not come back to a missed reminder. Untick the option if you do not want it.
+- **Call or meeting:** pick a duration in the **Call / meeting** row. Reminders are held back, and if one was due during the pause you get a single reminder right after it ends (no backlog). **End pause** finishes it early.
+- Neither pause counts against your daily targets or statistics.
+
 ### The reality check
 
-Completing everything takes at least `total repetitions × interval`. For example, 6 repetitions at a 30-minute interval is 3 hours. Enter your daily office hours and the app shows whether the plan fits, how much time is spare or missing, and the longest interval that would still work.
+Completing everything takes at least `total repetitions × interval`. For example, 6 repetitions at a 30-minute interval is 3 hours. Enter your daily office hours and the app shows whether the plan fits, how much time is spare or missing, and the longest interval that would still work. The lunch break is subtracted from your office time automatically.
 
 ### Statistics
 
