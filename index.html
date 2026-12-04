@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pípač – připomínač aktivit</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8590c'/%3E%3Ccircle cx='32' cy='35' r='17' fill='none' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M32 25v11l7 4' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M13 17l9-6M51 17l-9-6' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mute:#6b6a64;--line:#e2e0d8;--acc:#e8590c;--accink:#fff;--ok:#2b8a3e;--shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#f1efe8;--mute:#9a988f;--line:#33322e;--acc:#ff8a4c;--accink:#1a1a18;--ok:#69db7c;--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:640px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 22px;font-size:14px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.langs{display:flex;gap:6px;flex:none}
+button.flag{padding:3px;border-radius:9px;line-height:0;border:2px solid transparent;background:transparent;opacity:.55}
+button.flag:hover{opacity:1;border-color:var(--line)}
+button.flag[aria-pressed=true]{border-color:var(--acc);opacity:1}
+.flag svg{width:34px;height:23px;border-radius:4px;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.28)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+.timer{text-align:center}
+.count{font-size:64px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
+.status{color:var(--mute);font-size:14px;min-height:20px;margin-top:4px}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:16px 0 18px}
+.bar>i{display:block;height:100%;width:0;background:var(--acc);transition:width .5s linear}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.primary{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600;font-size:18px;padding:12px 34px}
+.primary.on{background:var(--card);color:var(--ink);border-color:var(--line)}
+.primary:hover{border-color:var(--acc)}
+h2{font-size:15px;margin:0 0 12px}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:480px){.set{grid-template-columns:1fr}}
+label.f{display:block;font-size:13px;color:var(--mute)}
+label.f input,label.f select{display:block;width:100%;margin-top:4px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:12px}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+ul{list-style:none;margin:0;padding:0}
+li.act{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+li.act:first-child{border-top:0}
+li.act input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);flex:none}
+li.act input[type=text]{flex:1;min-width:0;font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:8px}
+li.act input[type=text]:hover,li.act input[type=text]:focus{border-color:var(--line);background:var(--bg)}
+li.act.off input[type=text]{color:var(--mute);text-decoration:line-through}
+li.act .del{padding:6px 10px;color:var(--mute);border-color:transparent;background:transparent}
+li.act .del:hover{color:var(--acc)}
+.add{display:flex;gap:8px;margin-top:12px}
+.add input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px}
+.hint{color:var(--mute);font-size:13px;margin:10px 0 0}
+#alert{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:18px;z-index:10}
+#alert.show{display:flex}
+#alert .box{background:var(--card);border-radius:22px;padding:34px 26px;max-width:520px;width:100%;text-align:center;border:3px solid var(--acc)}
+#alert .lbl{color:var(--acc);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:13px}
+#alert .what{font-size:34px;font-weight:700;margin:12px 0 8px;line-height:1.2;overflow-wrap:anywhere}
+#alert .prog{color:var(--mute);font-size:14px;margin-bottom:22px;min-height:20px}
+.sumrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-4px 0 8px;font-size:14px;color:var(--mute)}
+button.small{padding:5px 10px;font-size:13px}
+.badge{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
+input.n{width:58px;flex:none;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 6px;text-align:center}
+.stact{margin-top:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.stq{color:var(--mute);margin-right:4px}
+button.danger{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+.plan{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.plan label.f input{max-width:140px}
+#planres{margin-top:10px;font-size:14px}
+#planres .verdict{margin-top:2px;font-weight:600}
+#planres.ok .verdict{color:var(--ok)}
+#planres.bad .verdict{color:var(--acc)}
+.kpis{display:flex;gap:28px;margin-bottom:16px;flex-wrap:wrap}
+.kv{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.kl{font-size:13px;color:var(--mute)}
+.chartlbl{font-size:13px;color:var(--mute);margin-bottom:6px}
+.bars{display:flex;gap:4px;align-items:stretch;position:relative;padding-top:6px}
+.col{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;outline:none}
+.well{width:100%;height:110px;display:flex;align-items:flex-end;background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 100%/100% 1px no-repeat}
+.well i{display:block;width:70%;max-width:22px;margin:0 auto;background:var(--acc);border-radius:4px 4px 0 0;opacity:.85}
+.well i.full{opacity:1}
+.col:hover .well i,.col:focus-visible .well i{opacity:1}
+.col:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+.dl{font-size:10px;color:var(--mute);white-space:nowrap}
+.col.now .dl{color:var(--ink);font-weight:700}
+.col::after{content:attr(data-tip);position:absolute;bottom:calc(100% - 4px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:12px;padding:5px 8px;border-radius:7px;white-space:nowrap;pointer-events:none;opacity:0;z-index:2}
+.col:hover::after,.col:focus-visible::after{opacity:1}
+.col:first-child::after{left:0;transform:none}
+.col:last-child::after{left:auto;right:0;transform:none}
+table.st{width:100%;border-collapse:collapse;margin-top:18px;font-size:14px}
+table.st caption{text-align:left;color:var(--mute);font-size:13px;padding-bottom:6px}
+table.st th{font-weight:600;text-align:left;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line);padding:4px 6px}
+table.st td{padding:7px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.st .r{text-align:right}
+.x{font-size:12px;color:var(--mute);flex:none}
+@media (max-width:480px){.x{display:none}}
+.pulse{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.02)}}
+</style>
+
+<div class="wrap">
+  <div class="head">
+    <h1 data-i="h1">Pípač</h1>
+    <div class="langs" role="group" aria-label="Jazyk / Language">
+      <button type="button" class="flag" data-lang="cs" aria-label="Čeština" title="Čeština" aria-pressed="true"><svg viewBox="0 0 3 2" aria-hidden="true"><rect width="3" height="1" fill="#fff"/><rect y="1" width="3" height="1" fill="#d7141a"/><path d="M0 0L1.5 1 0 2z" fill="#11457e"/></svg></button>
+      <button type="button" class="flag" data-lang="en" aria-label="English" title="English" aria-pressed="false"><svg viewBox="0 0 60 30" aria-hidden="true"><clipPath id="fs"><path d="M0 0v30h60V0z"/></clipPath><clipPath id="ft"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#fs)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30M60 0L0 30" clip-path="url(#ft)" stroke="#C8102E" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></g></svg></button>
+    </div>
+  </div>
+  <p class="sub" data-i="sub">Ať záložka zůstane otevřená. Po každém intervalu pípne a ukáže, co máš udělat.</p>
+
+  <div class="card timer">
+    <div class="count" id="count">--:--</div>
+    <div class="status" id="status">Vypnuto</div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="row">
+      <button class="primary" id="toggle">Zapnout</button>
+      <button id="skip" data-i="skip" disabled>Hned další</button>
+      <button id="test" data-i="test">Zkušební pípnutí</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 data-i="settings">Nastavení</h2>
+    <div class="set">
+      <label class="f"><span data-i="interval">Interval (minuty)</span>
+        <input type="number" id="interval" min="0.1" step="any" inputmode="decimal">
+      </label>
+      <label class="f"><span data-i="order">Pořadí aktivit</span>
+        <select id="mode">
+          <option value="order" data-i="ord_seq">Postupně za sebou</option>
+          <option value="random" data-i="ord_rnd">Náhodně</option>
+        </select>
+      </label>
+      <label class="f"><span data-i="volume">Hlasitost</span>
+        <input type="range" id="vol" min="0" max="1" step="0.05">
+      </label>
+    </div>
+    <label class="chk"><input type="checkbox" id="repeat"> <span data-i="repeat">Opakovat pípání každých 20 s, dokud nepotvrdím</span></label>
+    <label class="chk" id="notifrow"><input type="checkbox" id="notif"> <span data-i="notif">Zobrazit i systémovou notifikaci</span></label>
+  </div>
+
+  <div class="card">
+    <h2 data-i="activities">Aktivity</h2>
+    <div class="sumrow"><span id="sum"></span><button type="button" id="reset" class="small" data-i="reset_today">Vynulovat dnešek</button></div>
+    <ul id="list"></ul>
+    <form class="add" id="addform">
+      <input type="text" id="newact" placeholder="Nová aktivita, např. 10 kliků" data-ph="ph_new" maxlength="120" autocomplete="off">
+      <input type="number" id="newn" class="n" min="1" max="99" step="1" value="1" title="Kolikrát denně" aria-label="Kolikrát denně" data-ti="per_day" data-al="per_day">
+      <button type="submit" data-i="add">Přidat</button>
+    </form>
+    <label class="chk"><input type="checkbox" id="more"> <span data-i="more">Po splnění denní dávky pípat dál (další kolo)</span></label>
+    <div class="plan">
+      <label class="f"><span data-i="workh">Jak dlouho jsem denně v kanceláři (hodiny)</span>
+        <input type="number" id="workh" min="0.5" max="24" step="0.5" inputmode="decimal">
+      </label>
+      <div id="planres" aria-live="polite"></div>
+    </div>
+    <p class="hint" data-i="hint">Číslo u aktivity je, kolikrát ji chceš za den udělat. Pípák nejdřív vybere ty, které dnes ještě neproběhly, a pak dobírá zbývající počty. Do počtu se aktivita započítá až po kliknutí na Hotovo. Odškrtnutá se nepřipomíná. Počítadlo se každý den v 8:00 samo vynuluje. Vše se ukládá v tomto prohlížeči.</p>
+  </div>
+
+  <div class="card" id="stats">
+    <h2 data-i="stats">Statistika</h2>
+    <div class="kpis">
+      <div><div class="kv" id="k7">–</div><div class="kl" data-i="k7l">splněno za posledních 7 dní</div></div>
+      <div><div class="kv" id="kstreak">0 dní</div><div class="kl" data-i="kstl">v řadě na 100 %</div></div>
+    </div>
+    <div class="chartlbl" data-i="chartlbl">Splnění denní dávky v % (posledních 14 dní, den začíná v 8:00)</div>
+    <div class="bars" id="bars" role="group" aria-label="Splnění denní dávky po dnech" data-al="chart_aria"></div>
+    <p class="hint" id="stempty" data-i="stempty">Zatím tu nic není. Statistika se plní od prvního dne, kdy je stránka otevřená.</p>
+    <table id="sttable" class="st" style="display:none">
+      <caption data-i="cap">Podle aktivit za posledních 7 dní (od nejhůř plněné)</caption>
+      <thead><tr><th data-i="th_act">Aktivita</th><th class="r" data-i="th_done">Hotovo</th><th class="r" data-i="th_pct">Splnění</th></tr></thead>
+      <tbody id="stbody"></tbody>
+    </table>
+    <div class="stact">
+      <button type="button" id="strst" class="small" data-i="st_reset">Vynulovat statistiku</button>
+      <span id="stconf" style="display:none">
+        <span class="stq" data-i="st_q">Smazat celou historii i dnešní počítadla?</span>
+        <button type="button" id="styes" class="small danger" data-i="st_yes">Ano, vynulovat</button>
+        <button type="button" id="stno" class="small" data-i="st_no">Zrušit</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<div id="alert" role="alertdialog" aria-live="assertive">
+  <div class="box pulse">
+    <div class="lbl" data-i="alert_lbl">Teď udělej</div>
+    <div class="what" id="what"></div>
+    <div class="prog" id="prog"></div>
+    <div class="row">
+      <button class="primary" id="done" data-i="done">Hotovo</button>
+      <button id="snooze" data-i="snooze">Za 5 minut</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var KEY='pipac-v1';
+  var DEF={interval:30,mode:'random',vol:0.6,repeat:false,notif:false,more:false,workH:8,
+    acts:[{t:'Udělej 10 dřepů',on:true,n:3},{t:'Pověs se na hrazdu',on:true,n:2},{t:'Protáhni si lítka',on:true,n:1}],
+    done:{d:'',c:{}},hist:{}};
+
+  function uid(){return Math.random().toString(36).slice(2,9);}
+  var DEFACTS={
+    cs:[{t:"Udělej 10 dřepů",on:true,n:3},{t:"Pověs se na hrazdu",on:true,n:2},{t:"Protáhni si lítka",on:true,n:1}],
+    en:[{t:"Do 10 squats",on:true,n:3},{t:"Hang from the pull-up bar",on:true,n:2},{t:"Stretch your calves",on:true,n:1}]
+  };
+  var D={
+    cs:{
+      title:"Pípač – připomínač aktivit",h1:"Pípač",
+      sub:"Ať záložka zůstane otevřená. Po každém intervalu pípne a ukáže, co máš udělat.",
+      off:"Vypnuto",start:"Zapnout",stop:"Vypnout",skip:"Hned další",test:"Zkušební pípnutí",
+      running:"Běží – další připomínka za:",
+      alldone:"Dnešní dávka je splněná ✓ V 8:00 se počítadlo samo vynuluje.",
+      settings:"Nastavení",interval:"Interval (minuty)",order:"Pořadí aktivit",ord_seq:"Postupně za sebou",ord_rnd:"Náhodně",
+      volume:"Hlasitost",repeat:"Opakovat pípání každých 20 s, dokud nepotvrdím",notif:"Zobrazit i systémovou notifikaci",
+      activities:"Aktivity",reset_today:"Vynulovat dnešek",ph_new:"Nová aktivita, např. 10 kliků",per_day:"Kolikrát denně",add:"Přidat",
+      more:"Po splnění denní dávky pípat dál (další kolo)",workh:"Jak dlouho jsem denně v kanceláři (hodiny)",
+      hint:"Číslo u aktivity je, kolikrát ji chceš za den udělat. Pípák nejdřív vybere ty, které dnes ještě neproběhly, a pak dobírá zbývající počty. Do počtu se aktivita započítá až po kliknutí na Hotovo. Odškrtnutá se nepřipomíná. Počítadlo se každý den v 8:00 samo vynuluje. Vše se ukládá v tomto prohlížeči.",
+      stats:"Statistika",k7l:"splněno za posledních 7 dní",kstl:"v řadě na 100 %",
+      chartlbl:"Splnění denní dávky v % (posledních 14 dní, den začíná v 8:00)",chart_aria:"Splnění denní dávky po dnech",
+      stempty:"Zatím tu nic není. Statistika se plní od prvního dne, kdy je stránka otevřená.",
+      cap:"Podle aktivit za posledních 7 dní (od nejhůř plněné)",th_act:"Aktivita",th_done:"Hotovo",th_pct:"Splnění",
+      st_reset:"Vynulovat statistiku",st_q:"Smazat celou historii i dnešní počítadla?",st_yes:"Ano, vynulovat",st_no:"Zrušit",
+      alert_lbl:"Teď udělej",done:"Hotovo",snooze:"Za 5 minut",
+      prog:"Dnes {0}. z {1}",no_act:"Nemáš žádnou zapnutou aktivitu – doplň ji v seznamu.",
+      sum:"Dnes splněno {0} z {1}",
+      plan_none:"Žádná zapnutá aktivita, není co počítat.",
+      plan_main:"Splnit všechno = {0} připomínek × {1} = {2} v kanceláři.",
+      plan_ok:"Vejde se do {0}, rezerva {1}.",
+      plan_bad:"Nevejde se do {0}, chybí {1}. Aby to vyšlo, interval max. {2} min, nebo sniž počty.",
+      no_list:"Zatím žádné aktivity. Přidej první níž.",aria_on:"Zapnout aktivitu",aria_text:"Text aktivity",
+      del:"Smazat",del_aria:"Smazat aktivitu",badge_t:"Dnes hotovo / denní cíl",xday:"×/den",
+      day_today:"dnes",tip_today:" (dnes)",no_data:"bez dat",tip_val:"{0} z {1} ({2} %)",of:"{0} z {1}"
+    },
+    en:{
+      title:"Beeper – activity reminder",h1:"Beeper",
+      sub:"Keep this tab open. After every interval it beeps and shows what to do.",
+      off:"Off",start:"Start",stop:"Stop",skip:"Next now",test:"Test beep",
+      running:"Running – next reminder in:",
+      alldone:"Today's goal is done ✓ The counter resets automatically at 8:00.",
+      settings:"Settings",interval:"Interval (minutes)",order:"Activity order",ord_seq:"In sequence",ord_rnd:"Random",
+      volume:"Volume",repeat:"Repeat the beep every 20 s until I confirm",notif:"Also show a system notification",
+      activities:"Activities",reset_today:"Reset today",ph_new:"New activity, e.g. 10 push-ups",per_day:"Times per day",add:"Add",
+      more:"Keep beeping after the daily goal is done (another round)",workh:"Hours I spend in the office per day",
+      hint:"The number next to an activity is how many times a day you want to do it. The beeper first picks those that have not been done yet today, then fills in the remaining counts. An activity only counts after you click Done. Unchecked activities are not reminded. The counter resets automatically every day at 8:00. Everything is stored in this browser.",
+      stats:"Statistics",k7l:"completed in the last 7 days",kstl:"in a row at 100 %",
+      chartlbl:"Daily goal completion in % (last 14 days, the day starts at 8:00)",chart_aria:"Daily goal completion by day",
+      stempty:"Nothing here yet. Statistics start filling from the first day the page is open.",
+      cap:"By activity over the last 7 days (worst first)",th_act:"Activity",th_done:"Done",th_pct:"Completion",
+      st_reset:"Reset statistics",st_q:"Delete the whole history and today's counters?",st_yes:"Yes, reset",st_no:"Cancel",
+      alert_lbl:"Do this now",done:"Done",snooze:"In 5 minutes",
+      prog:"Today: {0} of {1}",no_act:"You have no activity turned on – add one in the list.",
+      sum:"Done today: {0} of {1}",
+      plan_none:"No activity turned on, nothing to calculate.",
+      plan_main:"Doing everything = {0} reminders × {1} = {2} in the office.",
+      plan_ok:"Fits within {0}, spare time {1}.",
+      plan_bad:"Does not fit within {0}, {1} short. To make it fit, use an interval of at most {2} min or lower the counts.",
+      no_list:"No activities yet. Add the first one below.",aria_on:"Enable activity",aria_text:"Activity text",
+      del:"Delete",del_aria:"Delete activity",badge_t:"Done today / daily goal",xday:"×/day",
+      day_today:"today",tip_today:" (today)",no_data:"no data",tip_val:"{0} of {1} ({2} %)",of:"{0} of {1}"
+    }
+  };
+  function detectLang(){var l=((navigator&&navigator.language)||'cs').toLowerCase();return (l.indexOf('cs')===0||l.indexOf('sk')===0)?'cs':'en';}
+  var CUR='cs';
+  function L(k){
+    var v=D[CUR]&&D[CUR][k];if(v===undefined)v=D.cs[k];if(v===undefined)v=k;
+    for(var i=1;i<arguments.length;i++)v=v.split('{'+(i-1)+'}').join(arguments[i]);
+    return v;
+  }
+  function fdate(dt,wdFlag,compact){
+    var d=dt.getDate(),m=dt.getMonth()+1,wd='';
+    if(wdFlag){try{wd=dt.toLocaleDateString(CUR==='cs'?'cs-CZ':'en-GB',{weekday:'short'})+' ';}catch(e){}}
+    if(CUR==='cs')return wd+(compact?d+'.'+m+'.':d+'. '+m+'.');
+    return wd+d+'/'+m;
+  }
+  function dayWord(n){
+    if(CUR==='en')return n+(n===1?' day':' days');
+    return n+(n===1?' den':(n>=2&&n<=4?' dny':' dní'));
+  }
+  var S=load();
+  function load(){
+    var o=null;
+    try{var r=localStorage.getItem(KEY);if(r)o=JSON.parse(r);}catch(e){}
+    var s=Object.assign({},JSON.parse(JSON.stringify(DEF)),o||{});
+    if(s.lang!=='cs'&&s.lang!=='en')s.lang=o?'cs':detectLang();
+    CUR=s.lang;
+    if(!o)s.acts=JSON.parse(JSON.stringify(DEFACTS[s.lang]));
+    if(!Array.isArray(s.acts))s.acts=[];
+    s.acts.forEach(function(a){if(!a.id)a.id=uid();if(!(a.n>=1))a.n=1;a.n=Math.floor(a.n);});
+    if(!s.done||typeof s.done!=='object'||!s.done.c)s.done={d:'',c:{}};
+    if(!s.hist||typeof s.hist!=='object'||Array.isArray(s.hist))s.hist={};
+    return s;
+  }
+  // „Den“ pro počítání začíná v 8:00 místního času (do 7:59 ještě patří k předchozímu dni).
+  var DAY_START_H=8,ready=false;
+  function dayDate(i){var t=new Date(Date.now()-DAY_START_H*3600*1000);t.setDate(t.getDate()-(i||0));return t;}
+  function keyOf(t){return t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate();}
+  function dayKey(i){return keyOf(dayDate(i));}
+  function today(){return dayKey(0);}
+  function ensureDay(){
+    var d=today();
+    if(S.done.d!==d){
+      S.done={d:d,c:{}};save();
+      if(ready){renderList();updateSummary();}
+    }
+  }
+  function got(a){ensureDay();return S.done.c[a.id]||0;}
+  function active(){return S.acts.filter(function(a){return a.on&&a.t.trim();});}
+  function allDone(){
+    var act=active();
+    return act.length>0&&!S.more&&act.every(function(a){return got(a)>=a.n;});
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+  var $=function(id){return document.getElementById(id)};
+  var running=false,nextAt=0,startedAt=0,lastId=null,curId=null,alerting=false,repeatTimer=null,flashTimer=null,ctx=null;
+
+  // ---------- zvuk ----------
+  function audio(){
+    try{
+      if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC();}
+      if(ctx&&ctx.state==='suspended')ctx.resume();
+    }catch(e){}
+    return ctx;
+  }
+  function beep(){
+    var c=audio();if(!c)return;
+    var v=Math.max(0,Math.min(1,S.vol));
+    var t0=c.currentTime+0.02;
+    [0,0.28,0.56].forEach(function(d,i){
+      var o=c.createOscillator(),g=c.createGain();
+      o.type='sine';o.frequency.value=i===2?1175:880;
+      g.gain.setValueAtTime(0.0001,t0+d);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002,v*0.6),t0+d+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+d+0.22);
+      o.connect(g);g.connect(c.destination);
+      o.start(t0+d);o.stop(t0+d+0.25);
+    });
+  }
+
+  // ---------- tikání (worker kvůli utlumení časovačů v neaktivní záložce) ----------
+  var worker=null,fallback=null;
+  function startTicker(){
+    stopTicker();
+    try{
+      var src='setInterval(function(){postMessage(1)},500)';
+      var url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+      worker=new Worker(url);
+      worker.onmessage=tick;
+    }catch(e){worker=null;fallback=setInterval(tick,500);}
+  }
+  function stopTicker(){
+    if(worker){worker.terminate();worker=null;}
+    if(fallback){clearInterval(fallback);fallback=null;}
+  }
+
+  // ---------- logika ----------
+  function intervalMs(){var m=parseFloat(S.interval);if(!(m>0))m=DEF.interval;return Math.max(6000,m*60000);}
+  // Nejdřív se zkusí všechny aktivity, které dnes ještě neproběhly ani jednou,
+  // potom se dobírají zbývající počty (váženě podle toho, kolik jich ještě zbývá).
+  function pick(){
+    var act=active();
+    if(!act.length)return null;
+    var rem=act.filter(function(a){return got(a)<a.n;});
+    if(!rem.length){
+      // nové kolo: dosavadní výsledek dne se uloží do „carry“, aby se nepřišlo o statistiku
+      var cy=S.done.carry||{d:0,t:0,a:{}};
+      act.forEach(function(a){var g=got(a),e=cy.a[a.t]||{g:0,n:0};cy.d+=Math.min(g,a.n);cy.t+=a.n;e.g+=g;e.n+=a.n;cy.a[a.t]=e;});
+      S.done.carry=cy;S.done.c={};save();rem=act;updateSummary();
+    }
+    var fresh=rem.filter(function(a){return got(a)===0;});
+    var pool=fresh.length?fresh:rem;
+    if(pool.length>1&&lastId)pool=pool.filter(function(a){return a.id!==lastId;});
+    var chosen;
+    if(S.mode==='order'){
+      var ord=pool.slice().sort(function(a,b){return S.acts.indexOf(a)-S.acts.indexOf(b);});
+      var after=ord.filter(function(a){return S.acts.indexOf(a)>(lastId?S.acts.findIndex(function(x){return x.id===lastId;}):-1);});
+      chosen=after.length?after[0]:ord[0];
+    }else{
+      var w=pool.map(function(a){return fresh.length?1:Math.max(1,a.n-got(a));});
+      var sum=w.reduce(function(x,y){return x+y;},0),r=Math.random()*sum,i=0;
+      while(i<pool.length-1&&r>=w[i]){r-=w[i];i++;}
+      chosen=pool[i];
+    }
+    lastId=chosen.id;
+    return chosen;
+  }
+  function updateSummary(){
+    ensureDay();
+    var act=active(),d=0,t=0;
+    act.forEach(function(a){d+=Math.min(got(a),a.n);t+=a.n;});
+    $('sum').textContent=act.length?L('sum',d,t)+(d>=t?' ✓':''):'';
+    snapshot();
+    renderStats();
+    updatePlan();
+  }
+
+  // ---------- reálnost plánu ----------
+  function fmtHM(min){
+    min=Math.round(min);
+    var h=Math.floor(min/60),m=min%60;
+    return h?(h+' h'+(m?' '+m+' min':'')):(m+' min');
+  }
+  function updatePlan(){
+    var res=$('planres');if(!res)return;
+    var act=active(),N=0;
+    act.forEach(function(a){N+=a.n;});
+    var iv=intervalMs()/60000,need=N*iv,work=parseFloat(S.workH);
+    res.className='';
+    if(!N){res.textContent=L('plan_none');return;}
+    var main=L('plan_main',N,fmtHM(iv),fmtHM(need));
+    if(!(work>0)){res.textContent=main;return;}
+    var line;
+    if(need<=work*60){
+      line=L('plan_ok',fmtHM(work*60),fmtHM(work*60-need));
+      res.className='ok';
+    }else{
+      var maxIv=Math.floor(work*60/N*10)/10;
+      line=L('plan_bad',fmtHM(work*60),fmtHM(need-work*60),maxIv);
+      res.className='bad';
+    }
+    res.textContent='';
+    var a=document.createElement('div');a.textContent=main;
+    var b=document.createElement('div');b.className='verdict';b.textContent=line;
+    res.appendChild(a);res.appendChild(b);
+  }
+
+  // ---------- statistika ----------
+  function snapshot(){
+    if(!ready)return;
+    var act=active();if(!act.length)return;
+    var cy=S.done.carry||{d:0,t:0,a:{}},d=cy.d,t=cy.t,m={};
+    Object.keys(cy.a).forEach(function(k){m[k]={g:cy.a[k].g,n:cy.a[k].n};});
+    act.forEach(function(a){
+      var g=got(a),e=m[a.t]||{g:0,n:0};
+      d+=Math.min(g,a.n);t+=a.n;e.g+=g;e.n+=a.n;m[a.t]=e;
+    });
+    var arr=Object.keys(m).map(function(k){return {t:k,g:m[k].g,n:m[k].n};});
+    S.hist[S.done.d]={d:d,t:t,a:arr};
+    var keys=Object.keys(S.hist);
+    if(keys.length>120){
+      var keep={};for(var i=0;i<100;i++)keep[dayKey(i)]=1;
+      keys.forEach(function(k){if(!keep[k])delete S.hist[k];});
+    }
+    save();
+  }
+  function pctOf(h){return h&&h.t>0?Math.round(Math.min(h.d,h.t)/h.t*100):null;}
+  function renderStats(){
+    var bars=$('bars');if(!bars)return;
+    var N=14,i,days=[];
+    for(i=N-1;i>=0;i--)days.push(i);
+    bars.textContent='';
+    var any=false;
+    days.forEach(function(k){
+      var dt=dayDate(k),h=S.hist[keyOf(dt)],p=pctOf(h);
+      var lab=fdate(dt,true,false);
+      var col=document.createElement('div');col.className='col'+(k===0?' now':'');col.tabIndex=0;
+      var tip=lab+(k===0?L('tip_today'):'')+': '+(p===null?L('no_data'):L('tip_val',h.d,h.t,p));
+      col.setAttribute('data-tip',tip);col.setAttribute('aria-label',tip);
+      var well=document.createElement('div');well.className='well';
+      var b=document.createElement('i');b.style.height=(p===null?0:Math.max(p>0?3:0,p))+'%';
+      if(p!==null){any=true;if(p>=100)b.className='full';}
+      well.appendChild(b);
+      var l=document.createElement('span');l.className='dl';l.textContent=k===0?L('day_today'):fdate(dt,false,true);
+      col.appendChild(well);col.appendChild(l);bars.appendChild(col);
+    });
+    // souhrn za posledních 7 dní
+    var d7=0,t7=0,agg={};
+    for(i=0;i<7;i++){
+      var h7=S.hist[dayKey(i)];if(!h7)continue;
+      d7+=Math.min(h7.d,h7.t);t7+=h7.t;
+      (h7.a||[]).forEach(function(a){var e=agg[a.t]||(agg[a.t]={g:0,n:0});e.g+=Math.min(a.g,a.n);e.n+=a.n;});
+    }
+    var streak=0,s0=pctOf(S.hist[dayKey(0)])===100?0:1;
+    for(i=s0;i<100;i++){if(pctOf(S.hist[dayKey(i)])===100)streak++;else break;}
+    $('k7').textContent=t7?Math.round(d7/t7*100)+' %':'–';
+    $('kstreak').textContent=dayWord(streak);
+    var tb=$('stbody');tb.textContent='';
+    var rows=Object.keys(agg).map(function(k){return {t:k,g:agg[k].g,n:agg[k].n,p:agg[k].n?Math.round(agg[k].g/agg[k].n*100):0};});
+    rows.sort(function(a,b){return a.p-b.p;});
+    rows.forEach(function(r){
+      var tr=document.createElement('tr');
+      [r.t,L('of',r.g,r.n),r.p+' %'].forEach(function(v,j){var td=document.createElement('td');td.textContent=v;if(j)td.className='r';tr.appendChild(td);});
+      tb.appendChild(tr);
+    });
+    $('stempty').style.display=any?'none':'block';
+    $('sttable').style.display=rows.length?'table':'none';
+  }
+  function fmt(ms){
+    var s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
+    var p=function(n){return n<10?'0'+n:''+n};
+    return (h?h+':'+p(m):p(m))+':'+p(r);
+  }
+  function tick(){
+    if(!running)return;
+    ensureDay();
+    var now=Date.now(),left=nextAt-now;
+    if(left<=0&&!alerting){
+      fire();
+      var iv=intervalMs();
+      nextAt+=iv;
+      if(nextAt<now)nextAt=now+iv;
+      startedAt=nextAt-iv;
+      left=nextAt-now;
+    }else if(left<=0){left=0;}
+    render(left);
+  }
+  function render(left){
+    var iv=intervalMs();
+    $('count').textContent=running?fmt(left):'--:--';
+    $('barfill').style.width=running?Math.max(0,Math.min(100,100-(left/iv*100)))+'%':'0%';
+    if(!alerting)document.title=running?fmt(left)+' – '+L('h1'):L('title');
+    if(running)$('status').textContent=allDone()?L('alldone'):L('running');
+  }
+  function fire(){
+    if(allDone())return;
+    var a=pick(),what;
+    curId=null;$('prog').textContent='';
+    if(!a){what=L('no_act');}
+    else{what=a.t;curId=a.id;$('prog').textContent=L('prog',got(a)+1,a.n);}
+    $('what').textContent=what;
+    $('alert').classList.add('show');
+    alerting=true;
+    beep();
+    if(S.repeat){clearInterval(repeatTimer);repeatTimer=setInterval(beep,20000);}
+    var on=false;clearInterval(flashTimer);
+    flashTimer=setInterval(function(){on=!on;document.title=on?'⏰ '+what:L('h1');},900);
+    if(S.notif&&'Notification' in window&&Notification.permission==='granted'){
+      try{new Notification(L('h1'),{body:what,requireInteraction:false});}catch(e){}
+    }
+    $('done').focus();
+  }
+  function confirmDone(){
+    if(curId){
+      ensureDay();
+      S.done.c[curId]=(S.done.c[curId]||0)+1;
+      save();renderList();updateSummary();
+    }
+    curId=null;
+  }
+  function dismiss(){
+    alerting=false; // bez potvrzení se aktivita do denního počtu nezapočítá
+    $('alert').classList.remove('show');
+    clearInterval(repeatTimer);clearInterval(flashTimer);
+    document.title=L('h1');
+    if(running)tick();
+  }
+  function setRunning(on){
+    running=on;
+    var b=$('toggle');
+    if(on){
+      audio();
+      startedAt=Date.now();nextAt=startedAt+intervalMs();
+      startTicker();
+      b.textContent=L('stop');b.classList.add('on');
+      $('skip').disabled=false;
+      $('status').textContent=L('running');
+      tick();
+    }else{
+      stopTicker();dismiss();
+      b.textContent=L('start');b.classList.remove('on');
+      $('skip').disabled=true;
+      $('status').textContent=L('off');
+      render(0);
+    }
+  }
+
+  // ---------- seznam aktivit ----------
+  function renderList(){
+    var ul=$('list');ul.textContent='';
+    if(!S.acts.length){
+      var e=document.createElement('li');e.className='hint';e.textContent=L('no_list');ul.appendChild(e);return;
+    }
+    S.acts.forEach(function(a,i){
+      var li=document.createElement('li');li.className='act'+(a.on?'':' off');
+      var cb=document.createElement('input');cb.type='checkbox';cb.checked=a.on;cb.setAttribute('aria-label',L('aria_on'));
+      cb.onchange=function(){a.on=cb.checked;li.classList.toggle('off',!a.on);save();updateSummary();};
+      var tx=document.createElement('input');tx.type='text';tx.value=a.t;tx.maxLength=120;tx.setAttribute('aria-label',L('aria_text'));
+      tx.oninput=function(){a.t=tx.value;save();};
+      var del=document.createElement('button');del.type='button';del.className='del';del.textContent='✕';del.title=L('del');del.setAttribute('aria-label',L('del_aria'));
+      var badge=document.createElement('span');badge.className='badge';
+      var setBadge=function(){badge.textContent=got(a)+'/'+a.n;};setBadge();
+      badge.title=L('badge_t');
+      var nn=document.createElement('input');nn.type='number';nn.className='n';nn.min='1';nn.max='99';nn.step='1';nn.value=a.n;
+      nn.title=L('per_day');nn.setAttribute('aria-label',L('per_day'));
+      nn.oninput=function(){
+        var v=Math.floor(parseFloat(nn.value));
+        if(v>=1){a.n=Math.min(99,v);save();setBadge();updateSummary();}
+      };
+      nn.onchange=function(){nn.value=a.n;};
+      var x=document.createElement('span');x.className='x';x.textContent=L('xday');
+      del.onclick=function(){S.acts.splice(i,1);lastId=null;save();renderList();updateSummary();};
+      li.appendChild(cb);li.appendChild(tx);li.appendChild(badge);li.appendChild(nn);li.appendChild(x);li.appendChild(del);ul.appendChild(li);
+    });
+  }
+
+  // ---------- jazyk ----------
+  function qa(sel){return Array.prototype.slice.call(document.querySelectorAll(sel));}
+  function applyLang(){
+    CUR=S.lang;
+    document.documentElement.lang=CUR;
+    qa('[data-i]').forEach(function(el){el.textContent=L(el.getAttribute('data-i'));});
+    qa('[data-ph]').forEach(function(el){el.placeholder=L(el.getAttribute('data-ph'));});
+    qa('[data-ti]').forEach(function(el){el.title=L(el.getAttribute('data-ti'));});
+    qa('[data-al]').forEach(function(el){el.setAttribute('aria-label',L(el.getAttribute('data-al')));});
+    qa('.flag').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-lang')===S.lang?'true':'false');});
+    $('toggle').textContent=L(running?'stop':'start');
+    if(!running)$('status').textContent=L('off');
+    if(ready){
+      renderList();updateSummary();
+      render(running?Math.max(0,nextAt-Date.now()):0);
+    }
+  }
+  qa('.flag').forEach(function(b){
+    b.onclick=function(){S.lang=b.getAttribute('data-lang');save();applyLang();};
+  });
+
+  // ---------- události ----------
+  $('toggle').onclick=function(){setRunning(!running);};
+  $('skip').onclick=function(){if(running){nextAt=Date.now();tick();}};
+  $('test').onclick=function(){beep();};
+  $('done').onclick=function(){confirmDone();dismiss();};
+  $('strst').onclick=function(){$('strst').style.display='none';$('stconf').style.display='inline';$('stno').focus();};
+  $('stno').onclick=function(){$('stconf').style.display='none';$('strst').style.display='';$('strst').focus();};
+  $('styes').onclick=function(){
+    S.hist={};S.done={d:today(),c:{}};save();
+    $('stconf').style.display='none';$('strst').style.display='';
+    renderList();updateSummary();if(running)tick();
+  };
+  $('reset').onclick=function(){S.done={d:today(),c:{}};save();renderList();updateSummary();if(running)tick();};
+  $('more').onchange=function(){S.more=$('more').checked;save();if(running)tick();};
+  $('snooze').onclick=function(){
+    curId=null;
+    var was=running;dismiss();
+    if(was){nextAt=Date.now()+5*60000;tick();}
+  };
+  $('addform').onsubmit=function(ev){
+    ev.preventDefault();
+    var v=$('newact').value.trim();if(!v)return;
+    S.acts.push({id:uid(),t:v,on:true,n:Math.max(1,Math.floor(parseFloat($('newn').value))||1)});
+    $('newact').value='';save();renderList();updateSummary();
+  };
+  $('interval').oninput=function(){
+    var v=parseFloat($('interval').value.replace(',','.'));
+    if(v>0){S.interval=v;save();updatePlan();if(running){nextAt=startedAt+intervalMs();tick();}}
+  };
+  $('workh').oninput=function(){
+    var v=parseFloat($('workh').value.replace(',','.'));
+    if(v>0){S.workH=v;save();updatePlan();}
+  };
+  $('mode').onchange=function(){S.mode=$('mode').value;save();};
+  $('vol').oninput=function(){S.vol=parseFloat($('vol').value);save();};
+  $('vol').onchange=function(){beep();};
+  $('repeat').onchange=function(){S.repeat=$('repeat').checked;save();};
+  if(!('Notification' in window)){$('notifrow').style.display='none';}
+  $('notif').onchange=function(){
+    S.notif=$('notif').checked;save();
+    if(S.notif){
+      try{Notification.requestPermission().then(function(p){if(p!=='granted'){S.notif=false;$('notif').checked=false;save();}});}
+      catch(e){S.notif=false;$('notif').checked=false;save();}
+    }
+  };
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});
+
+  // ---------- start ----------
+  applyLang();
+  $('interval').value=S.interval;
+  $('mode').value=S.mode;
+  $('vol').value=S.vol;
+  $('repeat').checked=!!S.repeat;
+  $('notif').checked=!!S.notif;
+  $('more').checked=!!S.more;
+  $('workh').value=S.workH;
+  ready=true;
+  ensureDay();
+  renderList();
+  updateSummary();
+  render(0);
+})();
+</script>
+</body>
+</html>
