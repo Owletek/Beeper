@@ -8,8 +8,8 @@ if [ -z "$cur" ]; then echo "Version not found in index.html" >&2; exit 1; fi
 IFS=. read -r major minor patch <<< "$cur"
 new="$major.$minor.$((patch + 1))"
 perl -pi -e "s/id=\"ver\">v\Q$cur\E</id=\"ver\">v$new</" index.html
-# The ?v= query on app.js makes browsers fetch the new script instead of a cached one.
-perl -pi -e "s/app\.js\?v=[0-9.]+/app.js?v=$new/" index.html
+# The ?v= query on app.js and style.css makes browsers fetch the new files instead of cached ones.
+perl -pi -e "s/(app\.js|style\.css)\?v=[0-9.]+/\$1?v=$new/g" index.html
 
 prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
 range=${prev:+$prev..}HEAD

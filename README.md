@@ -91,7 +91,7 @@ Completing everything takes at least `total repetitions × interval`. For exampl
 
 ## Run it locally
 
-There is nothing to build. Download `index.html` and `app.js` into one folder and open `index.html` in any modern browser, or serve the folder with any static server:
+There is nothing to build. Download `index.html`, `style.css` and `app.js` into one folder and open `index.html` in any modern browser, or serve the folder with any static server:
 
 ```bash
 python3 -m http.server 8000
@@ -110,7 +110,8 @@ Fork this repository, then go to **Settings → Pages**, choose **Deploy from a 
 
 ```
 .
-├── index.html     # markup and styles
+├── index.html     # markup
+├── style.css      # styles
 ├── app.js         # all app logic
 ├── CHANGELOG.md   # version history (also published as GitHub Releases)
 ├── .github/       # workflow that bumps the version and publishes releases
