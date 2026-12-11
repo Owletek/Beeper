@@ -1,6 +1,6 @@
 # Beeper – a tiny interval reminder for desk workers
 
-A free, single-file web app that beeps at the interval you choose and tells you what to do next: 10 squats, hang from a pull-up bar, stretch your calves, drink water, whatever you need. Think of it as a Pomodoro timer where every break has a different task.
+A free, no-build web app that beeps at the interval you choose and tells you what to do next: 10 squats, hang from a pull-up bar, stretch your calves, drink water, whatever you need. Think of it as a Pomodoro timer where every break has a different task.
 
 Open the page, press **Start**, and leave the tab open in the background.
 
@@ -91,7 +91,7 @@ Completing everything takes at least `total repetitions × interval`. For exampl
 
 ## Run it locally
 
-There is nothing to build. Download `index.html` and open it in any modern browser, or serve the folder with any static server:
+There is nothing to build. Download `index.html` and `app.js` into one folder and open `index.html` in any modern browser, or serve the folder with any static server:
 
 ```bash
 python3 -m http.server 8000
@@ -110,12 +110,15 @@ Fork this repository, then go to **Settings → Pages**, choose **Deploy from a 
 
 ```
 .
-├── index.html   # the whole app: markup, styles and logic
+├── index.html     # markup and styles
+├── app.js         # all app logic
+├── CHANGELOG.md   # version history (also published as GitHub Releases)
+├── .github/       # workflow that bumps the version and publishes releases
 └── README.md
 ```
 
-Settings are stored under the `pipac-v1` key in `localStorage`; the state of a running timer is kept separately under `pipac-v1-run`. All user-facing text lives in one dictionary (`D`) near the top of the script, so translating the app mostly means adding one more block there, plus a flag button and the date and plural helpers next to it.
+Settings are stored under the `pipac-v1` key in `localStorage`; the state of a running timer is kept separately under `pipac-v1-run`. All user-facing text lives in one dictionary (`D`) near the top of `app.js`, so translating the app mostly means adding one more block there, plus a flag button and the date and plural helpers next to it.
 
 ## Contributing
 
-Bug reports and ideas are welcome via GitHub Issues. Since the project is a single file, small focused pull requests are the easiest to review.
+Bug reports and ideas are welcome via GitHub Issues. Small focused pull requests are the easiest to review.

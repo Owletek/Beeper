@@ -1,5 +1,5 @@
 # On every push to main:
-# 1. raise the patch version in the footer and add a CHANGELOG.md entry, commit it back,
+# 1. raise the patch version in the footer (and the app.js cache-busting query), add a CHANGELOG.md entry, commit it back,
 # 2. tag the new version (vX.Y.Z),
 # 3. publish a GitHub Release for every version tag that has none yet, with notes from CHANGELOG.md.
 # Pushes made with GITHUB_TOKEN do not start another run, so this does not loop.
