@@ -81,8 +81,9 @@ Completing everything takes at least `total repetitions × interval`. For exampl
 
 ## Tips and limitations
 
-- **Keep the tab open.** The page has to stay loaded to beep. The timer runs in a background worker so it is not slowed down in inactive tabs, but a browser that puts the tab to sleep or discards it will stop it.
-- **Sound starts with the Start button.** Browsers only allow audio after you interact with the page, so press **Start** after opening it. Use **Test beep** to check your volume.
+- **Keep the tab open.** The page has to stay loaded to beep. The timer runs in a background worker so it is not slowed down in inactive tabs, but a browser that puts the tab to sleep or discards it will stop it until you come back.
+- **Reloading is safe.** If you reload the page or close and reopen it on the same day, the countdown, a running call pause and an unconfirmed reminder pick up where they were. A new day (from 8:00) starts switched off. If the beeper is already running in another tab, a newly opened tab does not start a second one.
+- **Sound starts with the Start button.** Browsers only allow audio after you interact with the page, so press **Start** after opening it. After a reload the timer keeps running, but the sound stays muted until you click anywhere on the page (a note with a **Turn sound on** button reminds you). Use **Test beep** to check your volume.
 - **System notifications are optional** and depend on browser permissions. Some browsers and embedded views block them. The in-page card and beep work regardless.
 - **Dates are local.** The 8:00 day boundary uses your computer's clock and time zone.
 
@@ -113,7 +114,7 @@ Fork this repository, then go to **Settings → Pages**, choose **Deploy from a 
 └── README.md
 ```
 
-Settings are stored under the `pipac-v1` key in `localStorage`. All user-facing text lives in one dictionary (`D`) near the top of the script, so translating the app mostly means adding one more block there, plus a flag button and the date and plural helpers next to it.
+Settings are stored under the `pipac-v1` key in `localStorage`; the state of a running timer is kept separately under `pipac-v1-run`. All user-facing text lives in one dictionary (`D`) near the top of the script, so translating the app mostly means adding one more block there, plus a flag button and the date and plural helpers next to it.
 
 ## Contributing
 

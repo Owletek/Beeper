@@ -130,6 +130,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <button id="skip" data-i="skip" disabled>Hned další</button>
       <button id="test" data-i="test">Zkušební pípnutí</button>
     </div>
+    <p class="hint" id="sndlock" style="display:none"><span data-i="snd_lock">Po obnovení stránky prohlížeč nechá zvuk vypnutý, dokud na stránku neklikneš. Připomínky běží dál.</span> <button type="button" class="small" id="sndon" data-i="snd_on">Zapnout zvuk</button></p>
     <div class="callrow">
       <span data-i="call_lbl">Hovor / porada:</span>
       <button type="button" class="chip" data-min="15">15 min</button>
@@ -272,7 +273,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
       end_pause:"Konec pauzy",
       pause_lunch:"Přestávka na oběd do {0}, žádné připomínky. Zbývá:",
       pause_call:"Pozastaveno (hovor, porada) do {0}. Zbývá:",
-      plan_lunch:"Oběd ({0}) je z času v kanceláři odečtený."
+      plan_lunch:"Oběd ({0}) je z času v kanceláři odečtený.",
+      snd_lock:"Po obnovení stránky prohlížeč nechá zvuk vypnutý, dokud na stránku neklikneš. Připomínky běží dál.",
+      snd_on:"Zapnout zvuk",
+      other_tab:"Pípač už běží v jiné záložce."
     },
     en:{
       title:"Beeper – activity reminder",h1:"Beeper",
@@ -307,7 +311,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
       end_pause:"End pause",
       pause_lunch:"Lunch break until {0}, no reminders. Left:",
       pause_call:"Paused (call, meeting) until {0}. Left:",
-      plan_lunch:"Lunch ({0}) is subtracted from your office time."
+      plan_lunch:"Lunch ({0}) is subtracted from your office time.",
+      snd_lock:"After the page was reloaded, the browser keeps sound off until you click the page. Reminders keep running.",
+      snd_on:"Turn sound on",
+      other_tab:"The beeper is already running in another tab."
     }
   };
   function detectLang(){var l=((navigator&&navigator.language)||'cs').toLowerCase();return (l.indexOf('cs')===0||l.indexOf('sk')===0)?'cs':'en';}
@@ -369,13 +376,21 @@ button:disabled{opacity:.45;cursor:not-allowed}
   // ---------- zvuk ----------
   function audio(){
     try{
-      if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC();}
-      if(ctx&&ctx.state==='suspended')ctx.resume();
+      if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC){ctx=new AC();ctx.onstatechange=syncSnd;}}
+      if(ctx&&ctx.state!=='running')ctx.resume();
     }catch(e){}
     return ctx;
   }
+  // Bez interakce s nově načtenou stránkou prohlížeč zvuk nepustí. Pozastavený kontext by
+  // naplánované tóny přehrál všechny najednou až po odemčení, proto se v tu chvíli nepípá.
+  function soundLocked(c){
+    return c.state!=='running'&&!(navigator.userActivation&&navigator.userActivation.isActive);
+  }
+  function syncSnd(){
+    var el=$('sndlock');if(el)el.style.display=(running&&ctx&&ctx.state!=='running')?'':'none';
+  }
   function beep(){
-    var c=audio();if(!c)return;
+    var c=audio();if(!c||soundLocked(c))return;
     var v=Math.max(0,Math.min(1,S.vol));
     var t0=c.currentTime+0.02;
     [0,0.28,0.56].forEach(function(d,i){
@@ -404,6 +419,38 @@ button:disabled{opacity:.45;cursor:not-allowed}
     if(worker){worker.terminate();worker=null;}
     if(fallback){clearInterval(fallback);fallback=null;}
   }
+
+  // ---------- obnovení běhu po znovunačtení stránky ----------
+  // Stav běhu má vlastní klíč, aby se kvůli tepu nepřepisovalo celé nastavení a historie.
+  // „hb“ (tep) říká, že stránka právě běží; při odchodu ze stránky se nuluje. Čerstvý tep
+  // jiné záložky znamená, že pípač už běží jinde a druhá záložka se sama nezapne.
+  var RKEY=KEY+'-run',TAB=uid(),HB_MS=2000,HB_STALE=5000,runSaved='',lastHb=0;
+  function readRun(){
+    try{var r=JSON.parse(localStorage.getItem(RKEY)||'null');return r&&typeof r==='object'?r:null;}catch(e){return null;}
+  }
+  function writeRun(r){try{localStorage.setItem(RKEY,JSON.stringify(r));}catch(e){}}
+  function persistRun(){
+    if(!running)return;
+    var now=Date.now();
+    var r={d:today(),nextAt:nextAt,startedAt:startedAt,pauseUntil:pauseUntil,pauseStart:pauseStart,cur:alerting?curId:null,tab:TAB};
+    var k=JSON.stringify(r);
+    if(k===runSaved&&now-lastHb<HB_MS)return;
+    runSaved=k;lastHb=now;r.hb=now;
+    writeRun(r);
+  }
+  function clearRun(){runSaved='';try{localStorage.removeItem(RKEY);}catch(e){}}
+  function restoreRun(){
+    var r=readRun();if(!r)return;
+    // Jen v rámci stejného dne (od 8:00); ráno se začíná vypnutý.
+    if(r.d!==today()||!(r.nextAt>0)){clearRun();return;}
+    if(r.tab!==TAB&&r.hb&&Date.now()-r.hb<HB_STALE){$('status').textContent=L('other_tab');return;}
+    setRunning(true,r);
+  }
+  window.addEventListener('pagehide',function(){
+    if(!running)return;
+    var r=readRun();
+    if(r&&r.tab===TAB){r.hb=0;writeRun(r);}
+  });
 
   // ---------- logika ----------
   function intervalMs(){var m=parseFloat(S.interval);if(!(m>0))m=DEF.interval;return Math.max(6000,m*60000);}
@@ -587,11 +634,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
     if(ls){
       startedAt=ls.until;nextAt=ls.until+iv;
       renderBlocked('lunch',ls.until,ls.start,now);
+      persistRun();
       return;
     }
     // Hovor / porada: připomínka čeká. Pokud se během pauzy měla ozvat, ozve se jednou po jejím konci.
     if(pauseUntil>now){
       renderBlocked('call',pauseUntil,pauseStart,now);
+      persistRun();
       return;
     }
     if(pauseUntil){pauseUntil=0;updatePauseUi();}
@@ -603,6 +652,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       left=nextAt-now;
     }else if(left<=0){left=0;}
     render(left);
+    persistRun();
   }
   function render(left){
     var iv=intervalMs();
@@ -613,7 +663,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
   }
   function fire(){
     if(allDone())return;
-    var a=pick(),what;
+    present(pick());
+  }
+  function present(a){
+    var what;
     curId=null;$('prog').textContent='';
     if(!a){what=L('no_act');}
     else{what=a.t;curId=a.id;$('prog').textContent=L('prog',got(a)+1,a.n);}
@@ -644,27 +697,42 @@ button:disabled{opacity:.45;cursor:not-allowed}
     document.title=L('h1');
     if(running)tick();
   }
-  function setRunning(on){
+  // rs = uložený stav běhu, ze kterého se po znovunačtení stránky pokračuje
+  function setRunning(on,rs){
     running=on;
     var b=$('toggle');
     if(on){
       audio();
-      pauseUntil=0;
-      startedAt=Date.now();nextAt=startedAt+intervalMs();
+      if(rs){
+        nextAt=rs.nextAt;
+        startedAt=rs.startedAt>0?rs.startedAt:nextAt-intervalMs();
+        pauseUntil=rs.pauseUntil||0;pauseStart=rs.pauseStart||0;
+      }else{
+        pauseUntil=0;
+        startedAt=Date.now();nextAt=startedAt+intervalMs();
+      }
       startTicker();
       b.textContent=L('stop');b.classList.add('on');
       $('skip').disabled=false;
       updatePauseUi();
       $('status').textContent=L('running');
+      // Připomínka, která byla otevřená před znovunačtením, se ukáže znovu (nezapočítaná).
+      var pend=rs&&rs.cur?S.acts.filter(function(a){return a.id===rs.cur&&a.on;})[0]:null;
+      if(pend){
+        lastId=pend.id;present(pend);
+        // bez nahromadění: po potvrzení obnovené připomínky běží celý interval
+        if(nextAt<Date.now()){nextAt=Date.now()+intervalMs();startedAt=nextAt-intervalMs();}
+      }
       tick();
     }else{
-      stopTicker();pauseUntil=0;dismiss();
+      stopTicker();pauseUntil=0;dismiss();clearRun();
       b.textContent=L('start');b.classList.remove('on');
       $('skip').disabled=true;
       updatePauseUi();
       $('status').textContent=L('off');
       render(0);
     }
+    syncSnd();
   }
 
   // ---------- seznam aktivit ----------
@@ -737,6 +805,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
   $('lunchfrom').onchange=function(){if(hm($('lunchfrom').value)!==null){S.lunch.from=$('lunchfrom').value;save();updatePlan();if(running)tick();}};
   $('lunchto').onchange=function(){if(hm($('lunchto').value)!==null){S.lunch.to=$('lunchto').value;save();updatePlan();if(running)tick();}};
   $('test').onclick=function(){beep();};
+  $('sndon').onclick=function(){audio();};
+  // první interakce se stránkou odemkne zvuk (po obnovení běhu bez kliknutí na Zapnout)
+  ['pointerdown','keydown'].forEach(function(t){
+    document.addEventListener(t,function(){if(ctx&&ctx.state!=='running')audio();},true);
+  });
   $('done').onclick=function(){confirmDone();dismiss();};
   $('strst').onclick=function(){$('strst').style.display='none';$('stconf').style.display='inline';$('stno').focus();};
   $('stno').onclick=function(){$('stconf').style.display='none';$('strst').style.display='';$('strst').focus();};
@@ -797,6 +870,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   renderList();
   updateSummary();
   render(0);
+  restoreRun();
 })();
 </script>
 </body>
