@@ -4,7 +4,7 @@ A free, no-build web app that beeps at the interval you choose and tells you wha
 
 Open the page, press **Start**, and leave the tab open in the background.
 
-**Live app:** https://owletek.github.io/Beeper/
+**Live app:** https://owletek.github.io/Beeper/ · **Releases:** https://github.com/Owletek/Beeper/releases
 
 > No sign-up, no server, no tracking. Everything is stored in your own browser.
 
@@ -26,6 +26,7 @@ Open the page, press **Start**, and leave the tab open in the background.
 | **Statistics** | 14-day completion chart, 7-day average, streak of 100 % days and a per-activity breakdown. |
 | **Czech / English** | One-click flag switcher. The default follows your browser language. |
 | **Light / dark mode** | Follows your system setting. |
+| **Survives reloads** | Reloading the page or reopening the tab on the same day continues the countdown, a call pause and an unconfirmed reminder. A second tab does not start a parallel timer. |
 
 ---
 
@@ -72,7 +73,7 @@ Completing everything takes at least `total repetitions × interval`. For exampl
 
 ## Privacy
 
-- The app is one static HTML file. It makes no network requests and uses no analytics, cookies or third-party scripts.
+- The app is a static page of three files (`index.html`, `style.css`, `app.js`). It makes no network requests and uses no analytics, cookies or third-party scripts.
 - Settings, activities and statistics are saved in your browser's `localStorage` on your device only.
 - Because of that, data does **not** sync between browsers or devices, and clearing your browser data resets the app to its defaults.
 - Anyone who opens the page gets their own independent copy with a few example activities.
@@ -81,7 +82,7 @@ Completing everything takes at least `total repetitions × interval`. For exampl
 
 ## Tips and limitations
 
-- **Keep the tab open.** The page has to stay loaded to beep. The timer runs in a background worker so it is not slowed down in inactive tabs, but a browser that puts the tab to sleep or discards it will stop it until you come back.
+- **Keep the tab open.** The page has to stay loaded to beep. The timer runs in a background worker so it is not slowed down in inactive tabs, but a browser that puts the tab to sleep or discards it cannot beep meanwhile. When you come back on the same day, the timer continues; a reminder that was due while the tab was gone fires once.
 - **Reloading is safe.** If you reload the page or close and reopen it on the same day, the countdown, a running call pause and an unconfirmed reminder pick up where they were. A new day (from 8:00) starts switched off. If the beeper is already running in another tab, a newly opened tab does not start a second one.
 - **Sound starts with the Start button.** Browsers only allow audio after you interact with the page, so press **Start** after opening it. After a reload the timer keeps running, but the sound stays muted until you click anywhere on the page (a note with a **Turn sound on** button reminds you). Use **Test beep** to check your volume.
 - **System notifications are optional** and depend on browser permissions. Some browsers and embedded views block them. The in-page card and beep work regardless.
@@ -110,16 +111,32 @@ Fork this repository, then go to **Settings → Pages**, choose **Deploy from a 
 
 ```
 .
-├── index.html     # markup
-├── style.css      # styles
-├── app.js         # all app logic
-├── CHANGELOG.md   # version history (also published as GitHub Releases)
-├── .github/       # workflow that bumps the version and publishes releases
+├── index.html                       # markup; loads style.css and app.js
+├── style.css                        # styles (light and dark theme)
+├── app.js                           # all app logic and the Czech/English texts
+├── CHANGELOG.md                     # version history, newest first
+├── .github/
+│   ├── workflows/bump-version.yml   # on every push to main: bump version, tag, publish release
+│   └── scripts/bump.sh              # raises the version and writes the changelog entry
 └── README.md
 ```
 
 Settings are stored under the `pipac-v1` key in `localStorage`; the state of a running timer is kept separately under `pipac-v1-run`. All user-facing text lives in one dictionary (`D`) near the top of `app.js`, so translating the app mostly means adding one more block there, plus a flag button and the date and plural helpers next to it.
 
+## Versions and releases
+
+The current version is shown in the page footer. Every push to `main` is released automatically by the GitHub Action in `.github/workflows/bump-version.yml`:
+
+1. The patch number goes up by one (for example v1.1.4 → v1.1.5), in the footer and in the `?v=` query that `index.html` adds to `style.css` and `app.js`, so browsers load the new files instead of cached ones.
+2. A new entry is added to the top of `CHANGELOG.md`, built from the commit messages since the previous version. Clear commit messages therefore make clear release notes.
+3. The version is tagged (`vX.Y.Z`) and published as a [GitHub Release](https://github.com/Owletek/Beeper/releases) with the same notes.
+
+The action commits its change back to `main`, so run `git pull` after each push. Do not edit the version or the changelog by hand for normal changes. For a bigger jump (v1.2.0, v2.0.0), change the number in the footer of `index.html` once; the next push continues from there.
+
 ## Contributing
 
-Bug reports and ideas are welcome via GitHub Issues. Small focused pull requests are the easiest to review.
+Bug reports and ideas are welcome via [GitHub Issues](https://github.com/Owletek/Beeper/issues). Small focused pull requests are the easiest to review. There is no build step and no dependencies: edit the files, open `index.html` (or serve the folder) and check the change in both languages and both color schemes.
+
+## Author
+
+Made by [Owletek](https://github.com/Owletek). Thanks to [Swejzi](https://github.com/Swejzi) for resuming the timer after a page reload (#1).
