@@ -2,6 +2,10 @@
 
 Every push to `main` bumps the patch version and publishes a GitHub Release. The newest version is at the top.
 
+## v1.1.4 – 2026-12-11
+
+- Move CSS out of index.html into style.css
+
 ## v1.1.3 – 2026-12-11
 
 - Move JavaScript out of index.html into app.js
