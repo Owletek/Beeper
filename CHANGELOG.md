@@ -2,6 +2,10 @@
 
 Every push to `main` bumps the patch version and publishes a GitHub Release. The newest version is at the top.
 
+## v1.1.3 – 2026-12-11
+
+- Move JavaScript out of index.html into app.js
+
 ## v1.1.2 – 2026-12-11
 
 - Publish GitHub Releases with version history
